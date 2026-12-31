@@ -272,8 +272,14 @@ export function renderNote(data: NoteData, settings: XClipperSettings, compiled 
 		["downloaded_media_count", allMedia.filter((item) => item.status === "downloaded").length],
 	]);
 	for (const kind of ["image", "video"] as const) {
-		values.set(`${kind}_urls`, allSources.filter((item) => item.kind === kind).map((item) => item.sourceUrl));
-		values.set(`${kind}_paths`, allMedia.filter((item) => item.kind === kind && item.status === "downloaded" && item.localPath).map((item) => item.localPath as string));
+		const urls: string[] = [];
+		for (const item of allSources) {
+			if (item.kind !== kind) continue;
+			try { urls.push(mediaUrl(item.sourceUrl)); }
+			catch { /* Apply the same URL policy to YAML and Markdown. */ }
+		}
+		values.set(`${kind}_urls`, urls);
+		values.set(`${kind}_paths`, allMedia.flatMap((item) => item.kind === kind && item.status === "downloaded" && item.localPath ? [item.localPath] : []));
 		values.set(`${kind}_count`, allSources.filter((item) => item.kind === kind).length);
 	}
 	const frontmatter = frontmatterValues(compiled.frontmatter, values);

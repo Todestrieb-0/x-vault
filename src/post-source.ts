@@ -38,12 +38,19 @@ export function normalizePostResponse(value: unknown, provider: "fx" | "vx", ref
 	const root = record(value);
 	if (typeof root.code === "number" && root.code >= 400) throw new Error(`API error ${root.code}`);
 	const post = provider === "fx" ? record(root.tweet) : root;
-	const media = record(post.media);
 	let items: SourceMedia[];
 	if (provider === "vx") items = list(post.media_extended).map((item) => mediaItem(item));
-	else if (Array.isArray(media.all) && media.all.length) items = media.all.map((item) => mediaItem(item));
-	else items = [...list(media.photos).map((item) => mediaItem(item, "image")), ...list(media.videos).map((item) => mediaItem(item, "video"))];
+	else {
+		if (post.media != null && (typeof post.media !== "object" || Array.isArray(post.media))) throw new Error("Invalid media object in API response");
+		const media = record(post.media);
+		const all = list(media.all);
+		items = all.length ? all.map((item) => mediaItem(item))
+			: [...list(media.photos).map((item) => mediaItem(item, "image")), ...list(media.videos).map((item) => mediaItem(item, "video"))];
+	}
 	if ((post.text !== undefined && typeof post.text !== "string") || (typeof post.text !== "string" && !items.length)) throw new Error("API response does not contain a valid post");
+	if (!items.length && typeof post.text === "string" && !post.text.trim() && !post.quote && !post.qrt && !post.poll && !post.article && !record(post.media).external) {
+		throw new Error("API response contains an empty post");
+	}
 	const returnedId = provider === "fx" ? post.id : post.tweetID;
 	if (returnedId !== undefined && returnedId !== reference.statusId) throw new Error("API returned a different post ID");
 	const author = record(post.author);
@@ -58,34 +65,53 @@ export function normalizePostResponse(value: unknown, provider: "fx" | "vx", ref
 	};
 }
 export type PostRequest = (url: string) => Promise<{ status: number; json: unknown }>;
-type Delay = (ms: number) => Promise<void>;
-const wait: Delay = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+type Delay = (ms: number, signal?: AbortSignal) => Promise<void>;
+function retryDelay(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve) => {
+		const cancel = (): void => {
+			window.clearTimeout(timer);
+			resolve();
+		};
+		const timer = window.setTimeout(() => {
+			signal?.removeEventListener("abort", cancel);
+			resolve();
+		}, ms);
+		signal?.addEventListener("abort", cancel, { once: true });
+	});
+}
 
 // One retry for network errors, timeouts, rate limits and server errors.
-async function requestPost<T>(url: string, request: PostRequest, delay: Delay, read: (json: unknown) => T): Promise<T> {
+async function requestPost<T>(url: string, request: PostRequest, delay: Delay, signal: AbortSignal | undefined, read: (json: unknown) => T): Promise<T> {
 	for (let attempt = 0; ; attempt++) {
+		if (signal?.aborted) throw new Error("Post request cancelled");
 		let transient = true;
 		try {
 			const response = await request(url);
-			const code = record(response.json).code;
-			const status = typeof code === "number" && code >= 400 ? code : response.status;
-			transient = status === 408 || status === 429 || status >= 500;
-			if (status >= 400) throw new Error(`Post API returned ${status}`);
+			if (signal?.aborted) throw new Error("Post request cancelled");
+			// requestUrl parses JSON lazily, including for non-JSON error pages.
 			transient = false;
-			return read(response.json);
+			const payload: unknown = response.status === 200 ? response.json : undefined;
+			const code = record(payload).code;
+			const status = response.status === 200 && typeof code === "number" ? code : response.status;
+			if (status !== 200) {
+				transient = status === 408 || status === 429 || status >= 500;
+				throw new Error(`Post API returned ${status}`);
+			}
+			return read(payload);
 		} catch (error) {
+			if (signal?.aborted) throw new Error("Post request cancelled");
 			if (!transient || attempt === 1) throw error;
-			await delay(2000);
+			await delay(2000, signal);
 		}
 	}
 }
 function postApiUrl(provider: "fx" | "vx", reference: PostReference): string {
 	return `https://api.${provider}twitter.com/${reference.screenName || "i"}/status/${reference.statusId}`;
 }
-export async function fetchPostData(reference: PostReference, request: PostRequest, delay: Delay = wait): Promise<PostData> {
+export async function fetchPostData(reference: PostReference, request: PostRequest, delay: Delay = retryDelay, signal?: AbortSignal): Promise<PostData> {
 	let lastError: unknown = new Error("All API requests failed");
 	for (const provider of ["fx", "vx"] as const) {
-		try { return await requestPost(postApiUrl(provider, reference), request, delay, (json) => normalizePostResponse(json, provider, reference)); }
+		try { return await requestPost(postApiUrl(provider, reference), request, delay, signal, (json) => normalizePostResponse(json, provider, reference)); }
 		catch (error) { lastError = error; }
 	}
 	throw lastError;
@@ -127,8 +153,8 @@ function readThread(value: unknown, statusId: string): ThreadPage {
 }
 
 // FxTwitter returns a limited window, so continue from both ends until nothing new appears.
-async function fetchFxThread(reference: PostReference, request: PostRequest, delay: Delay): Promise<ThreadData> {
-	const load = (id: string): Promise<ThreadPage> => requestPost(`https://api.fxtwitter.com/2/thread/${id}`, request, delay, (json) => readThread(json, id));
+async function fetchFxThread(reference: PostReference, request: PostRequest, delay: Delay, signal?: AbortSignal): Promise<ThreadData> {
+	const load = (id: string): Promise<ThreadPage> => requestPost(`https://api.fxtwitter.com/2/thread/${id}`, request, delay, signal, (json) => readThread(json, id));
 	let { posts, unreadable } = await load(reference.statusId);
 	const queried = new Set([reference.statusId]);
 	const result = (incomplete?: string): ThreadData => ({ posts: posts.map((item) => item.post), ...(incomplete ? { incomplete } : {}) });
@@ -141,7 +167,7 @@ async function fetchFxThread(reference: PostReference, request: PostRequest, del
 			if (!id) return result(unreadable ? "some posts are unavailable" : undefined);
 			if (id === first.post.id && queried.has(id)) return result("earlier posts are unavailable");
 			if (queried.size >= MAX_THREAD_REQUESTS) return result("the thread is too long");
-			await delay(THREAD_DELAY);
+			await delay(THREAD_DELAY, signal);
 			queried.add(id);
 			const next = await load(id);
 			const page = next.posts;
@@ -155,8 +181,8 @@ async function fetchFxThread(reference: PostReference, request: PostRequest, del
 }
 
 // vxTwitter only names the post being replied to, so later posts cannot be found.
-async function fetchVxThread(reference: PostReference, request: PostRequest, delay: Delay): Promise<ThreadData> {
-	const load = (target: PostReference): Promise<ThreadPost> => requestPost(postApiUrl("vx", target), request, delay, (json) => {
+async function fetchVxThread(reference: PostReference, request: PostRequest, delay: Delay, signal?: AbortSignal): Promise<ThreadData> {
+	const load = (target: PostReference): Promise<ThreadPost> => requestPost(postApiUrl("vx", target), request, delay, signal, (json) => {
 		const raw = record(json);
 		return {
 			post: normalizePostResponse(json, "vx", target),
@@ -169,7 +195,7 @@ async function fetchVxThread(reference: PostReference, request: PostRequest, del
 	try {
 		while (posts[0].parentId && sameHandle(posts[0].parentHandle, posts[0].post.authorScreenName)) {
 			if (posts.length > MAX_THREAD_PARENTS) { incomplete = "the thread is too long"; break; }
-			await delay(THREAD_DELAY);
+			await delay(THREAD_DELAY, signal);
 			const parent = await load({ screenName: posts[0].parentHandle, statusId: posts[0].parentId });
 			if (posts.some((item) => item.post.id === parent.post.id)) break;
 			posts.unshift(parent);
@@ -177,7 +203,7 @@ async function fetchVxThread(reference: PostReference, request: PostRequest, del
 	} catch (error) { incomplete = errorMessage(error); }
 	return { posts: posts.map((item) => item.post), incomplete };
 }
-export async function fetchThreadData(reference: PostReference, request: PostRequest, delay: Delay = wait): Promise<ThreadData> {
-	try { return await fetchFxThread(reference, request, delay); }
-	catch { return fetchVxThread(reference, request, delay); }
+export async function fetchThreadData(reference: PostReference, request: PostRequest, delay: Delay = retryDelay, signal?: AbortSignal): Promise<ThreadData> {
+	try { return await fetchFxThread(reference, request, delay, signal); }
+	catch { return fetchVxThread(reference, request, delay, signal); }
 }

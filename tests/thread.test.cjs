@@ -136,3 +136,26 @@ test('the dialog saves single posts unless the whole thread is requested', async
 	}
 	assert.deepEqual(calls, [false, true]);
 });
+
+test('disabling the plugin during a thread stops requests and removes its media', async () => {
+	const { h, plugin, notes } = setup(photos()); let media = 0;
+	h.setRequest(async ({ url }) => {
+		if (url.includes('pbs.twimg.com')) { if (++media === 2) plugin.onunload(); return { status: 200, headers: { 'Content-Type': 'image/jpeg' }, arrayBuffer: new ArrayBuffer(4) }; }
+		return server(photos()).request(url);
+	});
+	await assert.rejects(plugin.clipPost('https://x.com/alice/status/1', false, '', true), /disabled/);
+	assert.equal(notes().length, 0); assert.equal(h.files.size, 1);
+	const controller = new AbortController(); let calls = 0;
+	await assert.rejects(h.fetchThreadData(ref(1), async () => { calls++; controller.abort(); return { status: 500, json: {} }; }, noDelay, controller.signal), /cancelled/);
+	assert.equal(calls, 1);
+});
+
+test('moving media of an earlier post while a thread is saved prevents a broken note', async () => {
+	const { h, notes, clip } = setup(photos()); const create = h.vault.createBinary, first = 'X_Posts/attachments/post_1_image_1.jpg';
+	h.vault.createBinary = async (path, data) => {
+		if (path.includes('post_2')) { const file = h.files.get(first); h.files.delete(first); file.path = 'X_Posts/attachments/moved.jpg'; h.files.set(file.path, file); }
+		return create(path, data);
+	};
+	await assert.rejects(clip(1, true), /attachment changed/i);
+	assert.equal(notes().length, 0); assert(h.files.has('X_Posts/attachments/moved.jpg')); assert(!h.files.has('X_Posts/attachments/post_2_image_1.jpg'));
+});
