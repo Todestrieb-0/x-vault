@@ -13,7 +13,7 @@ import type { GalleryMedia, GalleryPost } from "./gallery-source";
 import { GallerySearch, galleryTags } from "./gallery-search";
 import type { GalleryQuery } from "./gallery-search";
 
-export const GALLERY_VIEW = "x-clipper-gallery";
+export const GALLERY_VIEW = "x-vault-gallery";
 const POSITION_KEY = "x-clipper:gallery-scroll";
 interface Position { top: number; loaded: number; anchor?: GalleryAnchor; }
 const THUMBNAIL_TIME = 0.1;
@@ -96,7 +96,7 @@ export class GalleryView extends ItemView {
 	}
 
 	getViewType(): string { return GALLERY_VIEW; }
-	getDisplayText(): string { return "X Clipper gallery"; }
+	getDisplayText(): string { return "X Vault gallery"; }
 	getIcon(): string { return GALLERY_ICON_ID; }
 
 	updateOptions(): void {

@@ -647,7 +647,7 @@ test('gallery ribbon and command share one tab, defer indexing and clean up on u
 	gallery.click(); open(); await tick();
 	// Two catalog entries, the missing attachment's text and the selected preview.
 	assert.equal(scanned, 4); assert.equal(opened, 1);
-	assert.equal(leaf.view.getViewType(), 'x-clipper-gallery');
+	assert.equal(leaf.view.getViewType(), 'x-vault-gallery');
 	assert.equal(leaf.view.getIcon(), gallery.icon);
 	gallery.click(); await tick(); assert.equal(revealed, 2); assert.equal(opened, 1);
 	plugin.settings.postsFolder = 'Different';

@@ -7,7 +7,7 @@ import { compileTemplates, DATA_VARIABLES, DISPLAY_VARIABLES, previewData, rende
 import { errorMessage } from "./types";
 import type { NoteData } from "./types";
 
-export const TEMPLATE_EDITOR_VIEW = "x-clipper-template-editor";
+export const TEMPLATE_EDITOR_VIEW = "x-vault-template-editor";
 
 // Preview the layout without requesting remote images or opening local embeds.
 // The source tab still shows the exact output that would be saved.

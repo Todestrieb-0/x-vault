@@ -1,8 +1,16 @@
-# X Clipper
+# X Vault
 
 Save X (Twitter) posts as Obsidian notes, with optional local images and videos.
 
-[日本語](README.ja.md) · [What’s new in 1.5.0](CHANGELOG.md)
+X Vault is a fork of [X Clipper](https://github.com/RyotaUnzai/x-clipper) by UNPySide, maintained separately. It adds:
+
+- images in their original size;
+- whole threads in one note;
+- saving by post ID, without the full link;
+- duplicate detection and gallery across the whole vault, so notes can be organized in folders;
+- checked downloads, and recovery of missing media by saving a post again.
+
+[日本語](README.ja.md) · [What’s new in 1.6.0](CHANGELOG.md)
 
 ![Clip post dialog with URL and tag fields](./assets/clip_post_dialog.png)
 
@@ -12,7 +20,7 @@ The plugin checks for duplicates in the whole vault after fetching the post. It 
 
 ## Gallery and search
 
-Click the **Open gallery** image icon on the ribbon or run **X Clipper: Open gallery** from the command palette. This opens a dedicated tab or returns to it if already open. The gallery lists clips in every folder of the vault. Turn off **Gallery shows the whole vault** to list only notes directly inside **Posts folder** (or the vault root if that setting is empty). It recognizes a valid X or Twitter `post_url` (including the legacy `tweet_url` field) or, directly inside **Posts folder**, a generated note name containing the post ID. A renamed note without that property may no longer be recognized.
+Click the **Open gallery** image icon on the ribbon or run **X Vault: Open gallery** from the command palette. This opens a dedicated tab or returns to it if already open. The gallery lists clips in every folder of the vault. Turn off **Gallery shows the whole vault** to list only notes directly inside **Posts folder** (or the vault root if that setting is empty). It recognizes a valid X or Twitter `post_url` (including the legacy `tweet_url` field) or, directly inside **Posts folder**, a generated note name containing the post ID. A renamed note without that property may no longer be recognized.
 
 ### Browse posts and media
 
@@ -68,9 +76,11 @@ Threads are retrieved from FxTwitter. If it is unavailable for an account, vxTwi
 
 Requires Obsidian **1.7.2 or later**. On Obsidian 1.13.0+, plugin settings appear in settings search. Earlier supported versions use the same settings through the legacy settings page.
 
-Install [X Clipper](https://community.obsidian.md/plugins/x-clipper) from Community plugins and enable it. For manual installation, copy `main.js`, `manifest.json` and `styles.css` from the same [GitHub release](https://github.com/RyotaUnzai/x-clipper/releases) into `.obsidian/plugins/x-clipper/`.
+X Vault is not in Community plugins. Copy `main.js`, `manifest.json` and `styles.css` from the same build into `.obsidian/plugins/x-vault/` and enable it. To build them, run `npm ci` and `npm run build`.
 
-For ZIP installation, extract `x-clipper1.5.0.zip` and place the inner `x-clipper` folder in your vault’s `.obsidian/plugins/` directory. To upgrade, replace the three installation files and keep your existing `data.json`. **Disable and re-enable X Clipper or restart Obsidian to load the updated code.**
+To upgrade, replace the three files and keep your existing `data.json`. **Disable and re-enable X Vault or restart Obsidian to load the updated code.**
+
+To switch from X Clipper, copy its `data.json` into the new folder to keep your settings, then disable X Clipper. Notes saved with it are recognized.
 
 ## Settings
 
@@ -94,7 +104,7 @@ The default body is ordered **Title → Tags → Images / Videos → Post Conten
 
 Properties remain YAML frontmatter at the start of the file, as required by Obsidian. Obsidian can still show its native Properties panel at the top; configure Properties in document in Obsidian if you want to hide it. The plugin does not change that global setting. The optional `[properties]` variable remains available for custom templates, but it is not included in the default. Existing saved notes are not rewritten.
 
-Select **Open template editor** in the plugin settings, or use **X Clipper: Edit note template** from the command palette. On desktop it opens a separate Obsidian window, reusing an existing editor window if one is already open. Mobile, and desktop environments without popout support, use a large dialog. Narrow screens stack the panes vertically.
+Select **Open template editor** in the plugin settings, or use **X Vault: Edit note template** from the command palette. On desktop it opens a separate Obsidian window, reusing an existing editor window if one is already open. Mobile, and desktop environments without popout support, use a large dialog. Narrow screens stack the panes vertically.
 
 Edit the Markdown body and YAML on the left; the right updates automatically after a short pause. Switch between **Rendered note** and **Markdown source**. One sample note shows landscape and portrait placeholders shared by images and videos; there is no sample selector. Adjacent media placeholders appear side by side for comparison, reflecting the requested size and known aspect ratio. Raw HTML is displayed as text in the rendered preview; the source view shows exact generated Markdown. No preview note or attachment is written. Frontmatter can be inspected in the collapsible block above the rendered note.
 
@@ -180,7 +190,7 @@ Existing `[images]`, `[videos]` and kind-specific overrides remain supported for
 
 The combined placeholder also accepts common options such as `size=480`, plus `image_size`, `video_size`, `image_square` and `video_square`. Kind-specific orientation rules override common orientation rules, which override generic size fallbacks. Options apply only to that placeholder, so `[images size=200]` elsewhere can use a different size. Legacy `{{images landscape=640 portrait=x640}}` notation also works.
 
-Local files remain ordinary Obsidian embeds with a width suffix, for example `![[X_Posts/attachments/post_123_image_1.jpg|640]]`. Keep X Clipper enabled for the video-width correction in Reading view and Live Preview, including popout windows. Remote images can be sized; remote videos and failed-download URLs remain links. Skip/omit rules and download settings are unchanged, and plain `[media]` retains its previous behavior. Changes apply to newly generated notes; existing notes are not rewritten.
+Local files remain ordinary Obsidian embeds with a width suffix, for example `![[X_Posts/attachments/post_123_image_1.jpg|640]]`. Keep X Vault enabled for the video-width correction in Reading view and Live Preview, including popout windows. Remote images can be sized; remote videos and failed-download URLs remain links. Skip/omit rules and download settings are unchanged, and plain `[media]` retains its previous behavior. Changes apply to newly generated notes; existing notes are not rewritten.
 
 The editor uses one preview note with generic landscape and portrait cards. They show requested widths and known aspect ratios without loading media; the Markdown source view shows the generated embeds. The variable help contains copyable shared-sizing examples.
 
@@ -196,4 +206,4 @@ For a GitHub release, attach the three installation files individually and use t
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Original work © 2026 UnPySide.

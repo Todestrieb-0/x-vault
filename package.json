@@ -1,7 +1,7 @@
 {
-  "name": "x-clipper",
-  "version": "1.5.0",
-  "description": "Save X (Twitter) posts with images and videos included.",
+  "name": "x-vault",
+  "version": "1.6.0",
+  "description": "Save X (Twitter) posts and whole threads with images and videos included. A fork of X Clipper.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
@@ -11,7 +11,10 @@
     "test": "node --test tests/*.test.cjs"
   },
   "keywords": [],
-  "author": "UNPySide",
+  "author": "Todestrieb-0",
+  "contributors": [
+    "UNPySide (X Clipper)"
+  ],
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^16.11.6",

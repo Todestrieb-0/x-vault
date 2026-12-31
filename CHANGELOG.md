@@ -1,5 +1,26 @@
 # Changelog
 
+Versions up to 1.5.0 are releases of [X Clipper](https://github.com/RyotaUnzai/x-clipper), the original project.
+
+## 1.6.0
+
+### English
+
+First version of this fork under its own name, **X Vault**. It includes X Clipper 1.5.0 and adds:
+
+- Images are saved in their original size.
+- **Save whole thread** keeps the author's consecutive posts in one note.
+- A bare post ID works in place of the link.
+- Duplicate detection and the gallery cover the whole vault. Turn off **Gallery shows the whole vault** for the previous scope.
+- Downloads are checked, so error pages and truncated files are not saved. Saving a post again recovers failed or missing media.
+- Requests to servers that never answer are given up, and responses that do not identify the post are rejected.
+
+The plugin ID is now `x-vault`. Copy `data.json` from the X Clipper folder to keep your settings.
+
+### 日本語
+
+独自の名称 **X Vault** での最初のバージョンです。X Clipper 1.5.0を基に、元サイズの画像保存、スレッド全体の保存、投稿IDのみでの保存、Vault全体の重複判定とGallery、ダウンロードの検証と不足メディアの再取得、応答しないサーバーのタイムアウトを追加しました。プラグインIDは `x-vault` です。設定を引き継ぐには、X Clipperのフォルダから `data.json` をコピーしてください。
+
 ## 1.5.0
 
 Changes since 1.2.2. This release combines the gallery, search and scrolling work developed across 1.3.0–1.5.0.

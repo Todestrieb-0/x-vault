@@ -19,7 +19,7 @@ import type { CreatedFile, CreatedFolder } from "./note-storage";
 type TemplateSettings = Pick<XClipperSettings, "templateMode" | "noteTemplate" | "frontmatterTemplate">;
 
 function checkActive(signal: AbortSignal): void {
-	if (signal.aborted) throw new Error("X Clipper was disabled.");
+	if (signal.aborted) throw new Error("X Vault was disabled.");
 }
 
 export default class XClipperPlugin extends Plugin {

@@ -1,10 +1,10 @@
-export const GALLERY_ICON_ID = "x-clipper-gallery-icon";
+export const GALLERY_ICON_ID = "x-vault-gallery-icon";
 export const GALLERY_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
 	<rect x="23" y="10" width="67" height="65" rx="8"/>
 	<circle cx="43" cy="30" r="5" fill="currentColor" stroke="none"/>
 	<path d="M24 62l16-15 12 11 18-20 19 19M10 28v53a9 9 0 0 0 9 9h54"/>
 </svg>`;
-export const X_ICON_ID = "x-clipper-logo";
+export const X_ICON_ID = "x-vault-logo";
 export const X_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="currentColor"><path d="M58.17 43.09 79.7 18h-5.1L55.9 40.08 41.82 18H24l22.58 32.87L24 76.84h5.1l19.74-22.95L63.18 76.84H81L58.17 43.09ZM51.38 51.57l-2.29-3.27L31.34 21.5h7.83l14.69 21.01 2.29 3.27 19.09 27.31h-7.83L51.38 51.57Z"/></svg>`;
 
 export const DEFAULT_NOTE_TEMPLATE = `# [title][if tags_inline]

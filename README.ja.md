@@ -1,8 +1,10 @@
-# X Clipper
+# X Vault
 
 X（Twitter）のポストをObsidianのノートとして保存するプラグインです。画像・動画をローカル保存するか、それぞれ個別に指定できます。
 
-[English](README.md) · [v1.5.0の変更履歴](CHANGELOG.md#日本語)
+X VaultはUNPySide氏の [X Clipper](https://github.com/RyotaUnzai/x-clipper) をフォークし、独立して保守しているものです。元サイズの画像、スレッド全体の保存、投稿IDのみでの保存、Vault全体での重複判定とGallery、ダウンロードの検証と不足メディアの再取得を追加しています。
+
+[English](README.md) · [v1.6.0の変更履歴](CHANGELOG.md#日本語)
 
 ![URLとタグを入力するClip post画面](./assets/clip_post_dialog.png)
 
@@ -12,7 +14,7 @@ X（Twitter）のポストをObsidianのノートとして保存するプラグ�
 
 ## Galleryと検索
 
-左リボンの画像アイコン（**Open gallery**）をクリックするか、コマンドパレットで **X Clipper: Open gallery** を実行します。専用タブで開き、すでに開いていればそのタブに戻ります。Vault内のすべてのフォルダの保存済み投稿を表示します。**Gallery shows the whole vault** をオフにすると、**Posts folder** 直下（空欄の場合はVaultのルート直下）だけが対象になります。有効なX・Twitterの `post_url`（旧形式の `tweet_url` にも対応）または投稿IDを含む自動生成形式のノート名から判定します。後者だけで認識しているノートは改名すると対象外になることがあります。
+左リボンの画像アイコン（**Open gallery**）をクリックするか、コマンドパレットで **X Vault: Open gallery** を実行します。専用タブで開き、すでに開いていればそのタブに戻ります。Vault内のすべてのフォルダの保存済み投稿を表示します。**Gallery shows the whole vault** をオフにすると、**Posts folder** 直下（空欄の場合はVaultのルート直下）だけが対象になります。有効なX・Twitterの `post_url`（旧形式の `tweet_url` にも対応）または投稿IDを含む自動生成形式のノート名から判定します。後者だけで認識しているノートは改名すると対象外になることがあります。
 
 ### 投稿とメディアを閲覧する
 
@@ -68,9 +70,11 @@ Galleryを開いている間はObsidianのメタデータキャッシュを使�
 
 Obsidian **1.7.2以降**が必要です。1.13.0以降ではObsidianの設定検索から各項目を探せます。それ以前の対応バージョンでは、従来の設定画面から同じ項目を設定できます。
 
-Community pluginsから [X Clipper](https://community.obsidian.md/plugins/x-clipper) をインストールして有効にしてください。手動で導入する場合は同一の [GitHubリリース](https://github.com/RyotaUnzai/x-clipper/releases) の `main.js`、`manifest.json`、`styles.css` を `.obsidian/plugins/x-clipper/` に配置します。
+X VaultはCommunity pluginsに登録されていません。同じビルドの `main.js`、`manifest.json`、`styles.css` を `.obsidian/plugins/x-vault/` に配置して有効にしてください。ビルドは `npm ci` と `npm run build` で行います。
 
-ZIPを使う場合は `x-clipper1.5.0.zip` を展開し、内側の `x-clipper` フォルダをVaultの `.obsidian/plugins/` に配置します。更新時は既存の `data.json` を残して導入用の3ファイルを上書きしてください。**更新後はX Clipperを一度無効化して再度有効化するか、Obsidianを再起動してください。**
+更新時は既存の `data.json` を残して3ファイルを上書きしてください。**更新後はX Vaultを一度無効化して再度有効化するか、Obsidianを再起動してください。**
+
+X Clipperから移行する場合は、`data.json` を新しいフォルダにコピーして設定を引き継ぎ、X Clipperを無効化してください。X Clipperで保存したノートも認識されます。
 
 ## 設定
 
@@ -96,7 +100,7 @@ URLリンク方式ではクリックするまでメディアを取得しませ�
 
 Propertiesの正本はObsidianの仕様に従ってファイル先頭のYAMLへ保存します。上部の標準Properties UIを隠したい場合は、Obsidian側のProperties in documentをHiddenにしてください。プラグインはその全体設定を変更しません。`[properties]` 変数は独自テンプレート向けに残していますが、デフォルトでは使いません。既存ノートの本文は書き換えません。
 
-設定の **Open template editor**、またはコマンドパレットの **X Clipper: Edit note template** から編集画面を開きます。デスクトップでは独立したObsidianウィンドウを開き、すでに開いていればそのウィンドウを表示します。モバイルや別ウィンドウ非対応環境では大きなダイアログを使います。狭い画面では上下配置になります。
+設定の **Open template editor**、またはコマンドパレットの **X Vault: Edit note template** から編集画面を開きます。デスクトップでは独立したObsidianウィンドウを開き、すでに開いていればそのウィンドウを表示します。モバイルや別ウィンドウ非対応環境では大きなダイアログを使います。狭い画面では上下配置になります。
 
 左にMarkdown本文とYAML、右にライブプレビューを表示します。入力後の短い待ち時間で自動更新し、**Rendered note** と **Markdown source** を切り替えられます。サンプルは1種類で、画像・動画に共通の横長・縦長プレースホルダーを表示します。連続するメディアは比較しやすいように横に並べ、指定サイズと既知の縦横比を反映します。HTMLは文字列として表示し、ソース表示では保存されるMarkdownをそのまま確認できます。プレビュー用ノートや添付ファイルは作成しません。Frontmatterはプレビュー上部の折りたたみ欄で確認できます。
 
@@ -182,7 +186,7 @@ YAMLではデータ変数を使い、本文用の表示変数は使用できま�
 
 共通指定sizeやlandscape等に加え、image_size、video_size、image_square、video_squareも使えます。種類別の向き指定、共通の向き指定、予備のsizeの順に優先します。サイズはその変数だけに適用するため、別の箇所で `[images size=200]` とすることもできます。従来形式の `{{images landscape=640 portrait=x640}}` も使用できます。
 
-ローカルファイルは通常のObsidian埋め込みに幅指定を付けて保存します。例は `![[X_Posts/attachments/post_123_image_1.jpg|640]]` です。動画の幅補正にはX Clipperを有効にしておく必要があり、閲覧モード・ライブプレビュー・別ウィンドウを対象とします。リモート画像にもサイズを指定できますが、リモート動画と取得失敗URLはリンクのままです。取得無効化・省略設定は維持し、単なる `[media]` の出力は変更しません。既存ノートは書き換えず、今後生成するノートに適用します。
+ローカルファイルは通常のObsidian埋め込みに幅指定を付けて保存します。例は `![[X_Posts/attachments/post_123_image_1.jpg|640]]` です。動画の幅補正にはX Vaultを有効にしておく必要があり、閲覧モード・ライブプレビュー・別ウィンドウを対象とします。リモート画像にもサイズを指定できますが、リモート動画と取得失敗URLはリンクのままです。取得無効化・省略設定は維持し、単なる `[media]` の出力は変更しません。既存ノートは書き換えず、今後生成するノートに適用します。
 
 編集画面は1つのサンプルノートで、画像・動画に共通の横長・縦長カードを表示します。メディアを取得せずに指定幅と既知の縦横比を確認でき、Markdown sourceでは実際の埋め込み記法を確認できます。変数ヘルプにも共通サイズの指定例を載せています。
 
@@ -198,4 +202,4 @@ GitHubリリースでは導入用の3ファイルを個別に添付し、タグ�
 
 ## ライセンス
 
-[MIT](LICENSE)
+[MIT](LICENSE)。原著作物 © 2026 UnPySide.

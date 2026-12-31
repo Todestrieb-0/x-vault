@@ -11,7 +11,7 @@ if (!/^[a-z0-9-]+$/.test(pluginId) || pluginId !== pkg.name || !/^\d+\.\d+\.\d+$
   throw new Error("Check plugin ID, version and minimum app version in package.json, manifest.json and versions.json.");
 }
 
-// Release/x-clipper<version>/x-clipper/ フォルダを作成
+// Release/x-vault<version>/x-vault/ フォルダを作成
 const releaseDir = join("Release", `${pluginId}${version}`, pluginId);
 
 // リリースに必要なファイルをコピー
