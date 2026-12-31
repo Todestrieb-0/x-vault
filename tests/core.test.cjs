@@ -21,7 +21,7 @@ test('Fx and vx payloads normalize without changing mixed media order or snowfla
 test('invalid Fx success falls back to vx; persistent errors do not retry', async () => {
 	const h = harness(), calls = [], waits = [];
 	const p = await h.fetchPostData({ screenName: 'alice', statusId: '123' }, async url => {
-		calls.push(url); return { status: 200, json: url.includes('fxtwitter') ? { code: 200 } : { text: 'working', user_name: 'Alice', user_screen_name: 'alice' } };
+		calls.push(url); return { status: 200, json: url.includes('fxtwitter') ? { code: 200 } : { tweetID: '123', text: 'working', user_name: 'Alice', user_screen_name: 'alice' } };
 	}, async ms => { waits.push(ms); });
 	assert.equal(p.text, 'working'); assert.equal(calls.length, 2); assert.equal(waits.length, 0);
 	calls.length = 0;

@@ -8,7 +8,7 @@ Save X (Twitter) posts as Obsidian notes, with optional local images and videos.
 
 Paste a post URL, or just the post ID, using the ribbon's X icon or the **Clip post** command. Add space-separated tags, choose whether to open the note, then select **Clip post**. A failed save keeps the dialog's input. Closing the dialog does not cancel an active save.
 
-The plugin checks for duplicates in the whole vault after fetching the post. It compares the post ID in the `post_url` property or, if unavailable, the ID in a generated filename. It preserves existing notes and skips downloading their media again, including previously failed downloads. Notes can be moved to any folder. Removing both identifiers can lead to another copy. Existing notes and attachments are never bulk-renamed or migrated.
+The plugin checks for duplicates in the whole vault after fetching the post. It compares the post ID in the `post_url` property or, if unavailable, the ID in a generated filename. It preserves existing notes. Saving a post again downloads only media that failed before or whose file is missing, places it next to the note's other media and replaces just that link. Notes can be moved to any folder. Removing both identifiers can lead to another copy. Existing notes and attachments are never bulk-renamed or migrated.
 
 ## Gallery and search
 

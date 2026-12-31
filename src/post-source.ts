@@ -52,7 +52,8 @@ export function normalizePostResponse(value: unknown, provider: "fx" | "vx", ref
 		throw new Error("API response contains an empty post");
 	}
 	const returnedId = provider === "fx" ? post.id : post.tweetID;
-	if (returnedId !== undefined && returnedId !== reference.statusId) throw new Error("API returned a different post ID");
+	if (typeof returnedId !== "string") throw new Error("API response does not identify the post");
+	if (returnedId !== reference.statusId) throw new Error("API returned a different post ID");
 	const author = record(post.author);
 	const rawHandle = provider === "fx" ? author.screen_name : post.user_screen_name;
 	const handle = typeof rawHandle === "string" && /^[A-Za-z0-9_]{1,50}$/.test(rawHandle) ? rawHandle : reference.screenName;
@@ -65,8 +66,15 @@ export function normalizePostResponse(value: unknown, provider: "fx" | "vx", ref
 	};
 }
 export type PostRequest = (url: string) => Promise<{ status: number; json: unknown }>;
-type Delay = (ms: number, signal?: AbortSignal) => Promise<void>;
-function retryDelay(ms: number, signal?: AbortSignal): Promise<void> {
+export type Delay = (ms: number, signal?: AbortSignal) => Promise<void>;
+export const API_TIMEOUT = 20000;
+export function withTimeout<T>(task: Promise<T>, ms: number): Promise<T> {
+	return new Promise((resolve, reject) => {
+		const timer = window.setTimeout(() => reject(new Error("The server did not respond in time")), ms);
+		task.then(resolve, reject).finally(() => window.clearTimeout(timer));
+	});
+}
+export function retryDelay(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve) => {
 		const cancel = (): void => {
 			window.clearTimeout(timer);
@@ -86,7 +94,7 @@ async function requestPost<T>(url: string, request: PostRequest, delay: Delay, s
 		if (signal?.aborted) throw new Error("Post request cancelled");
 		let transient = true;
 		try {
-			const response = await request(url);
+			const response = await withTimeout(request(url), API_TIMEOUT);
 			if (signal?.aborted) throw new Error("Post request cancelled");
 			// requestUrl parses JSON lazily, including for non-JSON error pages.
 			transient = false;

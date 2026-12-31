@@ -18,6 +18,8 @@ export interface PostData {
 export interface MediaResult extends SourceMedia {
 	status: "downloaded" | "skipped" | "failed";
 	localPath?: string;
+	/** The original size was unavailable, so a smaller one was saved. */
+	reduced?: boolean;
 	error?: string;
 }
 export interface ThreadData {

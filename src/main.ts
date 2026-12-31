@@ -7,6 +7,7 @@ import { ClipPostModal } from "./modal";
 import { GALLERY_VIEW, GalleryView } from "./gallery-view";
 import { parsePostInput, fetchPostData, fetchThreadData } from "./post-source";
 import { downloadMedia } from "./media";
+import { repairMedia } from "./media-repair";
 import { compileTemplates, renderNote, previewData } from "./note-template";
 import { errorMessage } from "./types";
 import type { PostData, ThreadData, ThreadReply } from "./types";
@@ -231,7 +232,12 @@ export default class XClipperPlugin extends Plugin {
 			const existing = await findExisting(this.app, post, laterPosts.length > 0);
 			checkActive(signal);
 			if (existing) {
-				new Notice(`This ${laterPosts.length ? "thread" : "post"} is already saved. The existing note was kept unchanged.`);
+				const repaired = await repairMedia(this.app, existing, thread.posts, settings, (path) => this.ensureFolderExists(path, this.pendingFolders, signal), createdFiles, signal);
+				checkActive(signal);
+				const recovered = repaired.filter((item) => item.status === "downloaded").length;
+				const lost = repaired.filter((item) => item.status === "failed");
+				new Notice(`This ${laterPosts.length ? "thread" : "post"} is already saved. ${recovered ? `Recovered ${recovered} missing media.` : "The existing note was kept unchanged."}`);
+				if (lost.length) new Notice(`Some media could not be recovered. ${lost.map((item) => `${item.kind} ${item.index}: ${item.error}`).join("; ")}`);
 				await this.afterSave(existing, settings, shouldOpen, signal);
 				return;
 			}
@@ -256,6 +262,7 @@ export default class XClipperPlugin extends Plugin {
 			new Notice(`${laterPosts.length ? `Thread saved (${thread.posts.length} posts)` : "Post saved"}. Media: ${count("downloaded")} downloaded, ${count("skipped")} skipped, ${count("failed")} failed.`);
 			if (thread.incomplete) new Notice(`The thread may be incomplete: ${thread.incomplete}.`, 10000);
 			const errors = media.filter((item) => item.status === "failed").map((item) => `${item.kind} ${item.index}: ${item.error}`);
+			if (media.some((item) => item.reduced)) new Notice("The original size of some images was unavailable; a smaller one was saved.");
 			if (errors.length) new Notice(`Some media could not be saved. ${errors.join("; ")}`);
 			try { await this.recordTagHistory(manualTags, autoTags); }
 			catch { new Notice("Note saved, but tag history could not be saved."); }

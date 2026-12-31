@@ -88,8 +88,8 @@ test('closing an editor cancels window timers, including timer ID zero', async (
 
 test('API retry uses the stable window timer without a popout window dependency', async () => {
 	const h = harness(), waits = []; let requests = 0;
-	h.timers.setTimeout = (callback, ms) => { waits.push(ms); callback(); return 1; };
+	h.timers.setTimeout = (callback, ms) => { if (ms === 2000) { waits.push(ms); callback(); } return 1; };
 	const data = await h.fetchPostData({ screenName: 'a', statusId: '123' }, async () => ++requests === 1
-		? { status: 503, json: {} } : { status: 200, json: { tweet: { text: 'saved' } } });
+		? { status: 503, json: {} } : { status: 200, json: { tweet: { id: '123', text: 'saved' } } });
 	assert.equal(data.text, 'saved'); assert.equal(requests, 2); assert.deepEqual(waits, [2000]);
 });

@@ -13,11 +13,11 @@ function render(h, body, items, mode = 'downloaded', overrides = {}) {
 
 test('Fx and vx dimensions normalize to the same optional metadata', () => {
 	const h = harness(), ref = { screenName: 'a', statusId: '123' };
-	const fx = h.normalizePostResponse({ tweet: { text: '', media: { all: [{ type: 'photo', url: 'https://pbs.twimg.com/test.jpg', width: 1920, height: 1080 }] } } }, 'fx', ref);
-	const vx = h.normalizePostResponse({ text: '', media_extended: [{ type: 'image', url: 'https://pbs.twimg.com/test.jpg', size: { width: 1920, height: 1080 } }] }, 'vx', ref);
+	const fx = h.normalizePostResponse({ tweet: { id: '123', text: '', media: { all: [{ type: 'photo', url: 'https://pbs.twimg.com/test.jpg', width: 1920, height: 1080 }] } } }, 'fx', ref);
+	const vx = h.normalizePostResponse({ tweetID: '123', text: '', media_extended: [{ type: 'image', url: 'https://pbs.twimg.com/test.jpg', size: { width: 1920, height: 1080 } }] }, 'vx', ref);
 	assert.deepEqual(plain(fx.media), plain(vx.media)); assert.equal(fx.media[0].width, 1920); assert.equal(fx.media[0].height, 1080);
 	for (const [width, height] of [[0, 720], [1280, -1], ['1280', 720], [Infinity, 720], [1.5, 720], [1280, undefined]]) {
-		const result = h.normalizePostResponse({ tweet: { text: '', media: { videos: [{ url: 'https://video.twimg.com/a.mp4', width, height }] } } }, 'fx', ref);
+		const result = h.normalizePostResponse({ tweet: { id: '123', text: '', media: { videos: [{ url: 'https://video.twimg.com/a.mp4', width, height }] } } }, 'fx', ref);
 		assert.equal(result.media[0].width, undefined); assert.equal(result.media[0].height, undefined);
 	}
 });

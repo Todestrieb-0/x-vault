@@ -77,6 +77,7 @@ function harness() {
 		getAbstractFileByPath: path => files.get(path),
 		getMarkdownFiles: () => [...files.values()].filter(f => f instanceof TFile && f.extension === 'md'),
 		cachedRead: async file => file.content,
+		process: async (file, fn) => { file.content = fn(file.content); return file.content; },
 		createFolder: async path => { operations.push(['mkdir', path]); if (files.has(path)) throw Error('exists'); return insert(new TFolder(path)); },
 		create: async (path, content) => { operations.push(['note', path]); if (vault.failNote) throw Error('disk full'); if (files.has(path)) throw Error('exists'); return insert(new TFile(path, content)); },
 		createBinary: async (path, content) => { operations.push(['binary', path]); if (vault.failBinary) throw Error('disk full'); if (files.has(path)) throw Error('exists'); return insert(new TFile(path, content)); },
@@ -123,4 +124,11 @@ function harness() {
 function plain(value) { return JSON.parse(JSON.stringify(value)); }
 function post(overrides = {}) { return { id: '123456789', url: 'https://x.com/alice/status/123456789', authorName: 'Alice', authorScreenName: 'alice', authorUrl: 'https://x.com/alice', text: 'A post about #tools', media: [], ...overrides }; }
 function note(p = post(), overrides = {}) { return { post: p, media: [], manualTags: ['bookmarks'], autoTags: ['tools'], savedAt: new Date('2026-01-01T12:00:00Z'), ...overrides }; }
-module.exports = { harness, plain, post, note };
+// The first bytes of a real file; saved media is recognized by them.
+const signatures = {
+	'image/jpeg': [0xff, 0xd8, 0xff, 0xe0], 'image/png': [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10], 'image/gif': [...Buffer.from('GIF89a')],
+	'image/webp': [...Buffer.from('RIFF\0\0\0\0WEBP')], 'image/avif': [...Buffer.from('\0\0\0\x1cftypavif')],
+	'video/mp4': [...Buffer.from('\0\0\0\x1cftypisom')], 'video/quicktime': [...Buffer.from('\0\0\0\x14ftypqt  ')], 'video/webm': [0x1a, 0x45, 0xdf, 0xa3],
+};
+function fileBytes(type = 'image/jpeg', size = 12) { const bytes = new Uint8Array(size); bytes.set(signatures[type].slice(0, size)); return bytes.buffer; }
+module.exports = { harness, plain, post, note, fileBytes };

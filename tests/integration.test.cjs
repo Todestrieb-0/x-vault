@@ -1,13 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { harness, post, note } = require('./helpers.cjs');
+const { harness, post, note, fileBytes } = require('./helpers.cjs');
 
 test('a failed clip keeps new shared folders until concurrent clips finish', async () => {
 	const h = harness(), plugin = new h.Plugin(), pending = new Map();
 	h.setRequest(async ({ url }) => {
 		const id = url.split('/').pop();
 		if (url.includes('fxtwitter')) return { status: 200, json: { tweet: {
-			text: 'post', media: { photos: [{ url: 'https://pbs.twimg.com/' + id }] },
+			id, text: 'post', media: { photos: [{ url: 'https://pbs.twimg.com/' + id }] },
 		} } };
 		return new Promise(resolve => pending.set(id, () => resolve({ status: 404 })));
 	});
@@ -70,11 +70,11 @@ test('disabling during a later download closes dialogs and rolls back uncommitte
 	const [modal] = plugin.clipModals;
 	let calls = 0;
 	h.setRequest(async () => {
-		if (++calls === 1) return { status: 200, json: { tweet: { text: 'test', media: {
+		if (++calls === 1) return { status: 200, json: { tweet: { id: post().id, text: 'test', media: {
 			photos: [1, 2, 3].map(i => ({ url: `https://pbs.twimg.com/${i}.jpg` })),
 		} } } };
 		if (calls === 3) plugin.onunload();
-		return { status: 200, headers: {}, arrayBuffer: new ArrayBuffer(4) };
+		return { status: 200, headers: {}, arrayBuffer: fileBytes() };
 	});
 	await assert.rejects(plugin.clipPost(post().url, true, ''), /disabled/);
 	assert.equal(calls, 3);
@@ -88,8 +88,8 @@ test('disabling during a later download closes dialogs and rolls back uncommitte
 test('disabling while the note is committed preserves it and skips post-save actions', async () => {
 	const h = harness(), plugin = new h.Plugin(), create = h.vault.create;
 	h.setRequest(async ({ url }) => url.includes('fxtwitter')
-		? { status: 200, json: { tweet: { media: { photos: [{ url: 'https://pbs.twimg.com/a.jpg' }] } } } }
-		: { status: 200, headers: {}, arrayBuffer: new ArrayBuffer(4) });
+		? { status: 200, json: { tweet: { id: post().id, media: { photos: [{ url: 'https://pbs.twimg.com/a.jpg' }] } } } }
+		: { status: 200, headers: {}, arrayBuffer: fileBytes() });
 	h.vault.create = async (...args) => { const file = await create(...args); plugin.onunload(); return file; };
 	await plugin.clipPost(post().url, true, 'tag');
 	assert.equal(h.vault.getMarkdownFiles().length, 1);

@@ -1,11 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { harness, plain, post, note } = require('./helpers.cjs');
+const { harness, plain, post, note, fileBytes } = require('./helpers.cjs');
 const sourceMedia = [
 	{ kind: 'image', sourceUrl: 'https://pbs.twimg.com/media/a.jpg', index: 1 },
 	{ kind: 'video', sourceUrl: 'https://video.twimg.com/a.mp4', index: 2 },
 ];
-const response = type => ({ status: 200, headers: { 'Content-Type': type }, arrayBuffer: new ArrayBuffer(4) });
+const response = type => ({ status: 200, headers: { 'Content-Type': type }, arrayBuffer: type === 'text/html' ? new ArrayBuffer(4) : fileBytes(type) });
 
 for (const images of [true, false]) for (const videos of [true, false]) for (const mode of ['omit', 'links', 'remote']) {
 	test(`media policy images=${images} videos=${videos} mode=${mode}`, async () => {
@@ -29,7 +29,7 @@ test('HTML, empty media and untrusted URLs never create an attachments directory
 		const h = harness(), plugin = new h.Plugin(), folders = [];
 		let calls = 0;
 		const media = [{ ...sourceMedia[0], sourceUrl: kind === 'host' ? 'https://evil.test/a.jpg' : sourceMedia[0].sourceUrl }];
-		const result = await h.downloadMedia(post({ media }), h.normalizeSettings(), h.vault, path => plugin.ensureFolderExists(path, folders), async () => { calls++; return kind === 'html' ? response('text/html') : { ...response('image/jpeg'), arrayBuffer: new ArrayBuffer(0) }; });
+		const result = await h.downloadMedia(post({ media }), h.normalizeSettings(), h.vault, path => plugin.ensureFolderExists(path, folders), async () => { calls++; return kind === 'html' ? response('text/html') : { ...response('image/jpeg'), arrayBuffer: new ArrayBuffer(0) }; }, undefined, async () => {});
 		assert.equal(result.items[0].status, 'failed'); assert.equal(result.createdFiles.length, 0); assert.equal(folders.length, 0);
 		if (kind === 'host') assert.equal(calls, 0);
 	}
@@ -79,7 +79,7 @@ test('fully disabled media saves a note without media requests, binaries or atta
 	const h = harness(), plugin = new h.Plugin();
 	plugin.settings = h.normalizeSettings({ downloadImages: false, downloadVideos: false });
 	let mediaCalls = 0;
-	h.setRequest(async ({ url }) => { if (!url.includes('api.fxtwitter')) { mediaCalls++; throw Error('should not download'); } return { status: 200, json: { tweet: { text: 'hello', media: { photos: [{ url: sourceMedia[0].sourceUrl }], videos: [{ url: sourceMedia[1].sourceUrl }] } } } }; });
+	h.setRequest(async ({ url }) => { if (!url.includes('api.fxtwitter')) { mediaCalls++; throw Error('should not download'); } return { status: 200, json: { tweet: { id: '123456789', text: 'hello', media: { photos: [{ url: sourceMedia[0].sourceUrl }], videos: [{ url: sourceMedia[1].sourceUrl }] } } } }; });
 	await plugin.clipPost(post().url, false, '#tag');
 	assert.equal(mediaCalls, 0); assert.equal(notes(h).length, 1); assert(!h.files.has('X_Posts/attachments')); assert(!notes(h)[0].content.includes('![['));
 });
@@ -117,7 +117,7 @@ test('invalid saved templates fall back without overwriting their source', async
 test('a settings snapshot keeps media policy stable while the request is pending', async () => {
 	const h = harness(), plugin = new h.Plugin(); plugin.settings.downloadImages = false;
 	let release; const pending = new Promise(resolve => { release = resolve; }); let calls = 0;
-	h.setRequest(async () => { calls++; await pending; return { status: 200, json: { tweet: { text: 'hello', media: { photos: [{ url: sourceMedia[0].sourceUrl }] } } } }; });
+	h.setRequest(async () => { calls++; await pending; return { status: 200, json: { tweet: { id: '123456789', text: 'hello', media: { photos: [{ url: sourceMedia[0].sourceUrl }] } } } }; });
 	const save = plugin.clipPost(post().url, false, '');
 	await assert.rejects(plugin.clipPost(post().url, false, ''), /already/);
 	plugin.settings.downloadImages = true; release(); await save;

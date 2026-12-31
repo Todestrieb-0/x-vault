@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { harness, plain } = require('./helpers.cjs');
+const { harness, plain, fileBytes } = require('./helpers.cjs');
 const noDelay = async () => {};
 const image = id => ({ all: [{ type: 'photo', url: `https://pbs.twimg.com/media/${id}.jpg`, width: 1200, height: 800 }] });
 const item = (id, parent, extra = {}) => ({
@@ -75,7 +75,7 @@ function setup(chain) {
 	const h = harness(), plugin = new h.Plugin(); plugin.settings.copyPathToClipboard = false;
 	const s = server(chain), media = [];
 	h.setRequest(async ({ url }) => {
-		if (url.includes('pbs.twimg.com')) { media.push(url); return { status: 200, headers: { 'Content-Type': 'image/jpeg' }, arrayBuffer: new ArrayBuffer(4) }; }
+		if (url.includes('pbs.twimg.com')) { media.push(url); return { status: 200, headers: { 'Content-Type': 'image/jpeg' }, arrayBuffer: fileBytes() }; }
 		if (url.includes('/status/')) { const id = url.split('/').pop(); return { status: 200, json: { tweet: chain.find(p => p.id === id) } }; }
 		return s.request(url);
 	});
@@ -140,7 +140,7 @@ test('the dialog saves single posts unless the whole thread is requested', async
 test('disabling the plugin during a thread stops requests and removes its media', async () => {
 	const { h, plugin, notes } = setup(photos()); let media = 0;
 	h.setRequest(async ({ url }) => {
-		if (url.includes('pbs.twimg.com')) { if (++media === 2) plugin.onunload(); return { status: 200, headers: { 'Content-Type': 'image/jpeg' }, arrayBuffer: new ArrayBuffer(4) }; }
+		if (url.includes('pbs.twimg.com')) { if (++media === 2) plugin.onunload(); return { status: 200, headers: { 'Content-Type': 'image/jpeg' }, arrayBuffer: fileBytes() }; }
 		return server(photos()).request(url);
 	});
 	await assert.rejects(plugin.clipPost('https://x.com/alice/status/1', false, '', true), /disabled/);
